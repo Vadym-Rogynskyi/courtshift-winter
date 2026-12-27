@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CourtShift</title>
+<style>body{background:#092e2b;color:white;font:17px/1.5 system-ui;margin:5% auto;width:min(92%,880px)}h1{font-size:54px;letter-spacing:-3px;margin:0;color:#daff75}textarea,input,button{background:#17463e;color:white;padding:12px;border:1px solid #508377;border-radius:8px;font:inherit}textarea{width:95%}input{width:60px}button{background:#daff75;color:#132e26;cursor:pointer}section{break-inside:avoid;border-top:1px solid #508377;padding:15px 0}article{padding:14px;background:#17463e;margin:8px 0;border-radius:6px}b{color:#daff75}@media print{body,b,h1{color:black}form,button{display:none}article{background:white}}</style>
+WINTER TENNIS &nbsp; / &nbsp; CLUB TOOLS<h1>CourtShift</h1>
+<form id=f>Players · one unique name per line<textarea rows=4 id=names>Avery
+Jordan
+Sam
+Lee
+Taylor
+Riley
+Sky
+Drew
+Alex
+Morgan</textarea><p>Courts <input id=c type=number value=2 min=1 max=8 required> Rounds <input id=r type=number value=5 min=1 max=20 required> Minutes each <input id=m type=number value=15 min=1 max=120 required></p>
+<button>Build rotation</button> <button type=button onclick="window.print()">Print / PDF</button></form>
+<div id=out></div><script>
+function plan(names,c,r){
+let count=names.map(()=>0),last=names.map(()=>-1),pairs=new Map(),key=(a,b)=>[a,b].sort().join('/'),cost=(a,b)=>pairs.get(key(a,b))||0
+let rounds=[]
+for(let k=0;k<r;k++){
+let order=names.map((_,i)=>i).sort((a,b)=>count[a]-count[b]||last[a]-last[b]||a-b),active=order.splice(0,c*4),teams=[]
+while(active.length){
+let a=active.shift();active.sort((b,d)=>cost(a,b)-cost(a,d));let b=active.shift()
+pairs.set(key(a,b),cost(a,b)+1);teams.push(names[a]+' + '+names[b]);for(let i of [a,b]){count[i]++;last[i]=k}}
+rounds.push({teams,rest:order.map(i=>names[i])})}
+return {rounds,count}}
+function draw(){
+let n=names.value.split('\n').map(x=>x.trim()).filter(Boolean)
+out.replaceChildren()
+if(n.length<4*c.value||new Set(n.map(x=>x.toLowerCase())).size!==n.length){out.textContent='Use unique names and at least four players per court.';return}
+let {rounds,count}=plan(n,+c.value,+r.value)
+function add(p,t,s){let e=document.createElement(t);e.textContent=s;p.append(e);return e}
+add(out,'h2',r.value*m.value+' min session · '+Math.min(...count)*m.value+'–'+Math.max(...count)*m.value+' min per player')
+add(out,'p',n.map((x,i)=>x+' '+count[i]).join('  ·  ')+' rounds')
+rounds.forEach(({teams,rest},i)=>{let s=add(out,'section','');add(s,'b','ROUND '+(i+1)+'   /   MIN '+i*m.value+'–'+(i+1)*m.value)
+for(let j=0;j<teams.length;j+=2)add(s,'article','Court '+(1+j/2)+'   ·   '+teams[j]+'   vs   '+teams[j+1])
+if(rest.length)add(s,'div','Resting — '+rest.join(', '))})
+add(out,'p','Priority goes to fewer rounds played, then longest time resting. Partners are chosen by fewest prior pairings among remaining players. Repeat pairings are possible. Created with ChatGPT assistance.')}
+f.onsubmit=e=>{e.preventDefault();draw()};draw()
+</script>
